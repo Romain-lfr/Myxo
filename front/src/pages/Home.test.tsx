@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import Home from './Home';
-import { api, connecter, emplacement, imageIntrouvable, rendre } from '../test/utils';
+import { api, connecter, emplacement, erreurApi, imageIntrouvable, rendre } from '../test/utils';
 
 type C = {
   idcocktail: string; nomcocktail: string; description: string; difficulte: string;
@@ -30,12 +30,12 @@ const ingredients = [
 const ustensiles = [{ idustensile: 'UST-00001', nomustensile: 'Shaker' }];
 
 // Réponses de l'API selon l'URL
-function repondre({ cocktails = [] as C[], favoris = [] as { idcocktail: string }[], erreur = false } = {}) {
+function repondre({ cocktails = [] as C[], favoris = [] as { idcocktail: string }[], erreur = undefined as unknown } = {}) {
   api.get.mockImplementation((url: string) => {
     if (url === '/api/cocktail/listes/ingredients') return Promise.resolve({ data: ingredients });
     if (url === '/api/cocktail/listes/ustensiles') return Promise.resolve({ data: ustensiles });
     if (url === '/api/compte/mes-favoris') return Promise.resolve({ data: favoris });
-    if (erreur) return Promise.reject(new Error('panne'));
+    if (erreur) return Promise.reject(erreur);
     return Promise.resolve({ data: cocktails });
   });
 }
@@ -92,20 +92,60 @@ describe('Home', () => {
       expect(urlCocktails()).toBeUndefined();
     });
 
-    it('token refusé : déconnecte et renvoie vers /login', async () => {
+    it('token refusé (401) : déconnecte et renvoie vers /login', async () => {
       connecter();
-      repondre({ erreur: true });
+      repondre({ erreur: erreurApi(401) });
       rendre(<Home />);
       await waitFor(() => expect(emplacement()).toBe('/login'));
       expect(localStorage.getItem('token')).toBeNull();
     });
 
-    it('erreur pour un visiteur : reste sur la page', async () => {
-      repondre({ erreur: true });
+    it.each([
+      ['panne réseau', new Error('panne')],
+      ['erreur 503', erreurApi(503)],
+    ])('%s : prévient sans déconnecter', async (_nom, erreur) => {
+      connecter();
+      repondre({ erreur });
       rendre(<Home />);
-      await waitFor(() => expect(urlCocktails()).toBeDefined());
+      expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger les recettes');
       expect(emplacement()).toBe('/');
-      expect(screen.getByText(/Aucune recette ne correspond/)).toBeInTheDocument();
+      expect(localStorage.getItem('token')).not.toBeNull();
+    });
+
+    it('erreur pour un visiteur : « Réessayer » recharge les recettes', async () => {
+      repondre({ erreur: new Error('panne') });
+      const { user } = rendre(<Home />);
+      const bouton = await screen.findByRole('button', { name: 'Réessayer' });
+      expect(emplacement()).toBe('/');
+      expect(screen.queryByText(/Aucune recette ne correspond/)).not.toBeInTheDocument();
+
+      repondre({ cocktails: [cocktail(1)] });
+      await user.click(bouton);
+      expect(await screen.findByText('Dernière recette')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('API lente : annonce le réveil du serveur, puis affiche les recettes', async () => {
+      vi.useFakeTimers();
+      try {
+        let envoyer!: (r: { data: C[] }) => void;
+        const reponse = new Promise<{ data: C[] }>((ok) => { envoyer = ok; });
+        api.get.mockImplementation((url: string) =>
+          url.includes('listes') ? Promise.resolve({ data: [] }) : reponse);
+        rendre(<Home />);
+        expect(screen.getByRole('status')).toHaveTextContent('Chargement des recettes');
+        expect(screen.queryByText(/0 recette/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Aucune recette ne correspond/)).not.toBeInTheDocument();
+
+        await act(() => vi.advanceTimersByTimeAsync(4000));
+        expect(screen.getByRole('status')).toHaveTextContent('Le serveur se réveille');
+
+        await act(async () => envoyer({ data: [cocktail(1)] }));
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.getByText('Dernière recette')).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

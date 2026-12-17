@@ -26,6 +26,9 @@ interface Option { id: string; nom: string }
 
 const SLOT_LISTE = import.meta.env.VITE_ADSENSE_SLOT_LISTE as string | undefined;
 
+/* Au-delà, l'API est sans doute en train de se réveiller (Render la met en veille) : on prévient */
+const DELAI_REVEIL = 4000;
+
 /* Champ de recherche avec puces : sert pour les ingrédients et les ustensiles */
 function SelecteurMultiple({ id, placeholder, options, selection, onChange }: {
     id: string;
@@ -85,6 +88,9 @@ function Home() {
     const [cocktails, setCocktails] = useState<Cocktail[]>([]);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const [etat, setEtat] = useState<"chargement" | "pret" | "erreur">(searchParams.get("q") ? "pret" : "chargement");
+    const [reveil, setReveil] = useState(false);
+    const [essai, setEssai] = useState(0);
     const location = useLocation();
     const [favoris, setFavoris] = useState<string[]>([]);
     const [affiner, setAffiner] = useState(false);
@@ -117,12 +123,12 @@ function Home() {
     useEffect(() => {
         axios.get(`${API_URL}/cocktail/listes/ingredients`).then((res) => setListeIngredients(res.data));
         axios.get(`${API_URL}/cocktail/listes/ustensiles`).then((res) => setListeUstensiles(res.data));
-    }, []);
+    }, [essai]);
 
     useEffect(() => {
         if (!token) return;
         axios.get(`${API_URL}/compte/mes-favoris`, avecToken()).then((res) => setFavoris(res.data.map((f: { idcocktail: string }) => f.idcocktail)));
-    }, []);
+    }, [essai]);
 
     useEffect(() => {
         if (searchParams.get("q")) return;
@@ -143,16 +149,33 @@ function Home() {
         const url = `${API_URL}/cocktail${query ? `?${query}` : ""}`;
 
         axios.get(url, tokenSiConnecte())
-            .then((res) => setCocktails(res.data))
+            .then((res) => {
+                setCocktails(res.data);
+                setEtat("pret");
+            })
             .catch((err) => {
                 console.error(err);
-                if (token) {
+                setEtat("erreur");
+                // Token refusé seulement : une panne ou un réveil raté ne doit pas déconnecter
+                if (token && err?.response?.status === 401) {
                     localStorage.removeItem("token");
                     localStorage.removeItem("estMineur");
                     navigate("/login");
                 }
             });
-    }, [searchParams, location, filtreIngredients, filtreUstensiles]);
+    }, [searchParams, location, filtreIngredients, filtreUstensiles, essai]);
+
+    useEffect(() => {
+        if (etat !== "chargement") return;
+        const minuteur = setTimeout(() => setReveil(true), DELAI_REVEIL);
+        return () => clearTimeout(minuteur);
+    }, [etat]);
+
+    const reessayer = () => {
+        setReveil(false);
+        setEtat("chargement");
+        setEssai(essai + 1);
+    };
 
     const toggleFavori = async (idcocktail: string) => {
         if (!token) { navigate("/login"); return; }
@@ -289,7 +312,7 @@ function Home() {
                 </section>
 
                 <div className="barre">
-                    <p className="barre__compte">{n} recette{n > 1 ? "s" : ""}{portee}</p>
+                    <p className="barre__compte">{etat === "pret" && <>{n} recette{n > 1 ? "s" : ""}{portee}</>}</p>
                     <div className="barre__outils">
                         <div className="barre__difficulte" role="group" aria-label="Difficulté">
                             {["Facile", "Moyen", "Difficile"].map((d) => (
@@ -377,7 +400,26 @@ function Home() {
                     </div>
                 )}
 
-                {n === 0 ? (
+                {etat === "chargement" ? (
+                    <div className="vide" role="status">
+                        <span className="vide__verre" aria-hidden="true"><GlasseU /></span>
+                        <div>
+                            <p className="vide__titre">{reveil ? "Le bar ouvre ses portes…" : "On secoue le shaker…"}</p>
+                            <p>{reveil
+                                ? "Le serveur se réveille, cela peut prendre jusqu'à une minute. Les recettes s'afficheront toutes seules."
+                                : "Chargement des recettes."}</p>
+                        </div>
+                    </div>
+                ) : etat === "erreur" ? (
+                    <div className="vide" role="alert">
+                        <span className="vide__verre" aria-hidden="true"><GlasseU /></span>
+                        <div>
+                            <p className="vide__titre">Le bar ne répond pas…</p>
+                            <p>Impossible de charger les recettes. Vérifiez votre connexion ou réessayez dans un instant.</p>
+                            <button className="pill pill--mangue" onClick={reessayer}>Réessayer</button>
+                        </div>
+                    </div>
+                ) : n === 0 ? (
                     <div className="vide">
                         <span className="vide__verre" aria-hidden="true"><GlasseU /></span>
                         <div>
