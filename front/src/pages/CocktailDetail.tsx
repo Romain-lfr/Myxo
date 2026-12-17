@@ -7,6 +7,7 @@ import { idCompteDuToken } from "../utils/token";
 import "./myxo.css";
 import { avecToken, tokenSiConnecte } from "../utils/api";
 import { formatNote, formatQuantite, noteMoyenne } from "../utils/format";
+import { accorderUnite, estAPartager, PERSONNES_MAX } from "../utils/portions";
 import { API_URL } from "../config";
 
 interface Reponse {
@@ -57,7 +58,10 @@ interface Cocktail {
 }
 
 // « Feuilles de menthe (6 feuilles) » : évite « 6 feuilles Feuilles de menthe »
-const formatDosage = (d: Dosage) => `${d.ingredient.nomingredient} (${formatQuantite(d.quantite)} ${d.unite})`;
+const formatDosage = (d: Dosage, personnes: number) => {
+  const quantite = Number(d.quantite) * personnes;
+  return `${d.ingredient.nomingredient} (${formatQuantite(quantite)} ${accorderUnite(d.unite, quantite)})`;
+};
 
 function CocktailDetail() {
   const { nom } = useParams();
@@ -80,6 +84,8 @@ function CocktailDetail() {
   const [editCommentaire, setEditCommentaire] = useState("");
   // Étapes cochées pendant la préparation (local, non enregistré)
   const [faites, setFaites] = useState<string[]>([]);
+  // Les dosages en base valent pour un verre : on les multiplie à l'affichage
+  const [personnes, setPersonnes] = useState(1);
   const basculerEtape = (id: string) =>
     setFaites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
@@ -170,6 +176,9 @@ function CocktailDetail() {
     cocktail.etape.flatMap((e) => e.etape_ustensile.map((u) => u.ustensile.nomustensile))
   ));
 
+  // Punch, sangria… : la recette remplit déjà un grand contenant, on compte en recettes et non en personnes
+  const aPartager = estAPartager(cocktail.dosage);
+
   const moyenneTexte = formatNote(noteMoyenne(cocktail.avis));
   // Le compte connecté est l'auteur : il ne peut pas noter sa propre recette (refusé aussi par l'API)
   const estAuteur = !!userIdcompte && userIdcompte === cocktail.idcompte;
@@ -253,12 +262,23 @@ function CocktailDetail() {
           <div className="fiche__ingredients">
             <h2>Ingrédients</h2>
             <p className="fiche__compte">{cocktail.dosage.length} ingrédient{cocktail.dosage.length > 1 ? "s" : ""}</p>
+            {cocktail.dosage.length > 0 && (
+              <div className="portions" role="group" aria-label={aPartager ? "Nombre de recettes" : "Nombre de personnes"}>
+                <button type="button" aria-label={aPartager ? "Une recette de moins" : "Une personne de moins"}
+                  disabled={personnes <= 1} onClick={() => setPersonnes(personnes - 1)}>−</button>
+                <span aria-live="polite">
+                  {aPartager ? `À partager : recette × ${personnes}` : `Pour ${personnes} personne${personnes > 1 ? "s" : ""}`}
+                </span>
+                <button type="button" aria-label={aPartager ? "Une recette de plus" : "Une personne de plus"}
+                  disabled={personnes >= PERSONNES_MAX} onClick={() => setPersonnes(personnes + 1)}>+</button>
+              </div>
+            )}
             <ul className="dosages">
               {cocktail.dosage.map((d, i) => (
                 <li key={i}>
                   <span className="dosages__nom">{d.ingredient.nomingredient}</span>
                   <span className="dosages__trait" aria-hidden="true" />
-                  <span className="dosages__qte">{formatQuantite(d.quantite)}<small>{d.unite}</small></span>
+                  <span className="dosages__qte">{formatQuantite(Number(d.quantite) * personnes)}<small>{accorderUnite(d.unite, Number(d.quantite) * personnes)}</small></span>
                 </li>
               ))}
             </ul>
@@ -297,7 +317,7 @@ function CocktailDetail() {
                   <div>
                     <p>{e.descriptionetape}</p>
                     {e.dosage && e.dosage.length > 0 && (
-                      <p className="etape__ing">Avec : {e.dosage.map(formatDosage).join(", ")}</p>
+                      <p className="etape__ing">Avec : {e.dosage.map((d) => formatDosage(d, personnes)).join(", ")}</p>
                     )}
                     {e.etape_ustensile.length > 0 && (
                       <p className="etape__ing">Matériel : {e.etape_ustensile.map((u) => u.ustensile.nomustensile).join(", ")}</p>

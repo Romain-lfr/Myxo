@@ -149,6 +149,50 @@ describe('CocktailDetail', () => {
       expect(screen.getByText('1 ingrédient')).toBeInTheDocument();
     });
 
+    it('multiplie les quantités selon le nombre de personnes (ingrédients et étapes)', async () => {
+      const c = cocktail();
+      // Prisma renvoie les Decimal en texte
+      const { user } = await ouvrir({ ...c, dosage: [...c.dosage, { idingredient: 'ING-00003', quantite: '1', unite: 'tranche', ingredient: { nomingredient: 'Ananas' } }] });
+      const quantites = () => Array.from(document.querySelectorAll('.dosages__qte')).map((q) => q.textContent);
+      const moins = screen.getByRole('button', { name: 'Une personne de moins' });
+      const plus = screen.getByRole('button', { name: 'Une personne de plus' });
+      expect(screen.getByText('Pour 1 personne')).toBeInTheDocument();
+      expect(moins).toBeDisabled();
+      expect(quantites()).toEqual(['1,5cl', '12cl', '1tranche']);
+
+      await user.click(plus);
+      await user.click(plus);
+      expect(screen.getByText('Pour 3 personnes')).toBeInTheDocument();
+      expect(quantites()).toEqual(['4,5cl', '36cl', '3tranches']);
+      expect(screen.getByText('Avec : Rhum (4,5 cl)')).toBeInTheDocument();
+
+      await user.click(moins);
+      expect(quantites()).toEqual(['3cl', '24cl', '2tranches']);
+    });
+
+    it('s’arrête à 20 personnes', async () => {
+      const { user } = await ouvrir();
+      const plus = screen.getByRole('button', { name: 'Une personne de plus' });
+      for (let i = 1; i < 20; i++) await user.click(plus);
+      expect(screen.getByText('Pour 20 personnes')).toBeInTheDocument();
+      expect(plus).toBeDisabled();
+    });
+
+    it('grande recette (punch) : compte en recettes, sans la dire « pour 1 personne »', async () => {
+      const { user } = await ouvrir(cocktail({
+        dosage: [{ idingredient: 'ING-00001', quantite: 100, unite: 'cl', ingredient: { nomingredient: 'Rhum' } }],
+      }));
+      expect(screen.queryByText('Pour 1 personne')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Une recette de plus' }));
+      expect(screen.getByText('À partager : recette × 2')).toBeInTheDocument();
+      expect(screen.getByText('200')).toBeInTheDocument();
+    });
+
+    it('sans ingrédient : pas de choix du nombre de personnes', async () => {
+      await ouvrir(cocktail({ dosage: [] }));
+      expect(screen.queryByRole('group', { name: 'Nombre de personnes' })).not.toBeInTheDocument();
+    });
+
     it('cache la section Matériel sans ustensile', async () => {
       await ouvrir(cocktail({ etape: [] }));
       expect(screen.queryByRole('heading', { name: 'Matériel' })).not.toBeInTheDocument();
