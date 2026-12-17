@@ -328,6 +328,7 @@ CREATE TABLE _dosage (
     quantite        NUMERIC(6,2)    NOT NULL, -- Ex: 4.50
     unite           VARCHAR(20)     NOT NULL, -- Ex: "cl", "feuilles", "cuillères"
     idEtape         VARCHAR(13)     NULL,
+    facultatif      BOOLEAN         NOT NULL DEFAULT FALSE, -- Ingrédient optionnel (ex. déco) : la recette se fait sans
 
     CONSTRAINT pk_dosage             PRIMARY KEY (idCocktail, idIngredient),
     CONSTRAINT chk_dosage_qte_pos    CHECK (quantite > 0),
@@ -354,14 +355,15 @@ CREATE OR REPLACE FUNCTION ajouter_dosage(
     p_idIngredient VARCHAR(13),
     p_quantite     NUMERIC(6,2),
     p_unite        VARCHAR(20),
-    p_idEtape      VARCHAR(13) DEFAULT NULL
+    p_idEtape      VARCHAR(13) DEFAULT NULL,
+    p_facultatif   BOOLEAN     DEFAULT FALSE
 )
 RETURNS _dosage AS $$
 DECLARE
     v_result _dosage;
 BEGIN
-    INSERT INTO _dosage (idCocktail, idIngredient, quantite, unite, idEtape)
-    VALUES (p_idCocktail, p_idIngredient, p_quantite, TRIM(p_unite), p_idEtape)
+    INSERT INTO _dosage (idCocktail, idIngredient, quantite, unite, idEtape, facultatif)
+    VALUES (p_idCocktail, p_idIngredient, p_quantite, TRIM(p_unite), p_idEtape, COALESCE(p_facultatif, FALSE))
     RETURNING * INTO v_result;
 
     RETURN v_result;

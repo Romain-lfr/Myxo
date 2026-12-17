@@ -100,12 +100,3 @@ JWT_SECRET="une-longue-chaine-aleatoire"
 `JWT_SECRET` est obligatoire : le serveur refuse de démarrer sans. Pour en générer un : `openssl rand -hex 48`.
 
 ---
-
-## Comptes par défaut
-
-| Pseudo | Email | Mot de passe | Rôle |
-|---|---|---|---|
-| romain | romain@myxo.com | Romain1234 | User (majeur) |
-| test | test@myxo.com | Test1234 | User (mineur) |
-
----

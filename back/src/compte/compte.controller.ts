@@ -160,6 +160,15 @@ export class CompteController {
     );
   }
 
+  @Get('frigo/cocktails/presque')
+  @UseGuards(JwtAuthGuard)
+  getCocktailsPresqueRealisables(@Request() req: RequeteAuth) {
+    return this.compteService.getCocktailsPresqueRealisables(
+      req.user.idcompte,
+      req.user.estMineur,
+    );
+  }
+
   @Get('frigo/cocktails')
   @UseGuards(JwtAuthGuard)
   getCocktailsRealisables(@Request() req: RequeteAuth) {

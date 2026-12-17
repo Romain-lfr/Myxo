@@ -20,6 +20,7 @@ describe('CompteController', () => {
     ajouterIngredientFrigo: jest.fn(),
     supprimerIngredientFrigo: jest.fn(),
     getCocktailsRealisables: jest.fn(),
+    getCocktailsPresqueRealisables: jest.fn(),
   };
   const imageService = {
     ajouterImageCompte: jest.fn(),
@@ -74,6 +75,14 @@ describe('CompteController', () => {
     expect(compteService.supprimerFavori).toHaveBeenCalledWith(
       'CPT-00001',
       'COK-00001',
+    );
+  });
+
+  it('cocktails presque réalisables : compte et âge viennent du token', () => {
+    controller.getCocktailsPresqueRealisables(req);
+    expect(compteService.getCocktailsPresqueRealisables).toHaveBeenCalledWith(
+      'CPT-00001',
+      true,
     );
   });
 

@@ -36,7 +36,7 @@ import type { RequeteAuth, RequeteAuthOptionnelle } from '../auth/utilisateur';
 import { messageErreur } from '../commun/erreurs';
 import { ModifierEtapeDto } from './dto/modifier-etape.dto';
 import { NouvelIngredientDto, NouvelUstensileDto } from './dto/liste.dto';
-import { QuantiteDto } from '../commun/dto/quantite.dto';
+import { ModifierDosageDto } from './dto/modifier-dosage.dto';
 
 // Réglages d'envoi partagés avec la photo de profil (réexportés pour les tests existants)
 export { TAILLE_MAX_IMAGE, nomFichierUpload, filtreImage };
@@ -252,7 +252,7 @@ export class CocktailController {
   modifierDosage(
     @Param('id') id: string,
     @Param('idingredient') idingredient: string,
-    @Body() body: QuantiteDto,
+    @Body() body: ModifierDosageDto,
     @Request() req: RequeteAuth,
   ) {
     return this.cocktailService.modifierDosage(
@@ -261,6 +261,7 @@ export class CocktailController {
       body.quantite,
       body.unite,
       req.user.idcompte,
+      body.facultatif,
     );
   }
 

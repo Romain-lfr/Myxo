@@ -153,9 +153,7 @@ describe('CocktailController', () => {
 
     it('supprime le fichier envoyé si on n’est pas l’auteur', async () => {
       // vrai fichier temporaire, comme celui que multer écrit sur le disque
-      const dossier = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'myxo-test-'),
-      );
+      const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'myxo-test-'));
       const chemin = path.join(dossier, 'upload.png');
       fs.writeFileSync(chemin, 'image');
       cocktailService.verifierAuteur.mockRejectedValue(
@@ -262,7 +260,7 @@ describe('CocktailController', () => {
       controller.modifierDosage(
         'COK-00001',
         'ING-00001',
-        { quantite: 3, unite: 'cl' },
+        { quantite: 3, unite: 'cl', facultatif: true },
         req,
       );
       expect(cocktailService.modifierDosage).toHaveBeenCalledWith(
@@ -271,6 +269,7 @@ describe('CocktailController', () => {
         3,
         'cl',
         'CPT-00001',
+        true,
       );
     });
 

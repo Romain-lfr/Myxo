@@ -267,7 +267,13 @@ export class CocktailService {
             idingredient: data.idingredient,
           },
         },
-        data: { quantite: { increment: data.quantite } },
+        data: {
+          quantite: { increment: data.quantite },
+          // Nécessaire à une seule étape suffit pour qu'il ne soit plus optionnel
+          ...(existant.facultatif && !data.facultatif
+            ? { facultatif: false }
+            : {}),
+        },
       });
     }
 
@@ -277,7 +283,8 @@ export class CocktailService {
         ${data.idingredient}::varchar,
         ${data.quantite}::numeric,
         ${data.unite}::varchar,
-        ${data.idetape || null}::varchar
+        ${data.idetape || null}::varchar,
+        ${data.facultatif ?? false}::boolean
       )
     `;
     return result[0];
@@ -354,11 +361,13 @@ export class CocktailService {
     quantite: number,
     unite: string,
     idcompte: string,
+    facultatif?: boolean,
   ) {
     await this.verifierAuteur(idcocktail, idcompte);
     return this.prisma.dosage.update({
       where: { idcocktail_idingredient: { idcocktail, idingredient } },
-      data: { quantite, unite },
+      // undefined : Prisma ne touche pas à la colonne
+      data: { quantite, unite, facultatif: facultatif ?? undefined },
     });
   }
 

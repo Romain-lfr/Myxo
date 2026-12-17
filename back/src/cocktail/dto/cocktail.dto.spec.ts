@@ -3,6 +3,7 @@ import { validate } from 'class-validator';
 import { CreateCocktailDto } from './create-cocktail.dto';
 import { UpdateCocktailDto } from './update-cocktail.dto';
 import { CreateDosageDto } from './create-dosage.dto';
+import { ModifierDosageDto } from './modifier-dosage.dto';
 import { CreateEtapeDto } from './create-etape.dto';
 import { CreateUstensileDto } from './create-ustensile.dto';
 
@@ -132,6 +133,34 @@ describe('DTO cocktail', () => {
           })
         ).sort(),
       ).toEqual(['idingredient', 'unite'].sort());
+    });
+  });
+
+  describe('facultatif (ingrédient optionnel)', () => {
+    const creation = { idingredient: 'ING-00001', quantite: 2, unite: 'cl' };
+
+    it.each([true, false, undefined])('accepte %p', async (facultatif) => {
+      expect(
+        await champsInvalides(CreateDosageDto, { ...creation, facultatif }),
+      ).toEqual([]);
+      expect(
+        await champsInvalides(ModifierDosageDto, { ...creation, facultatif }),
+      ).toEqual([]);
+    });
+
+    it.each(['oui', 1])('refuse %p', async (facultatif) => {
+      expect(
+        await champsInvalides(CreateDosageDto, { ...creation, facultatif }),
+      ).toEqual(['facultatif']);
+      expect(
+        await champsInvalides(ModifierDosageDto, { ...creation, facultatif }),
+      ).toEqual(['facultatif']);
+    });
+
+    it('ModifierDosageDto garde les règles de quantité et d’unité', async () => {
+      expect(
+        await champsInvalides(ModifierDosageDto, { quantite: 0, unite: '' }),
+      ).toEqual(['quantite', 'unite']);
     });
   });
 

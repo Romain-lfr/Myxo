@@ -78,6 +78,7 @@ model dosage {
   quantite     Decimal    @db.Decimal(6, 2)
   unite        String     @db.VarChar(20)
   idetape      String?    @db.VarChar(13)
+  facultatif   Boolean    @default(false)
   cocktail     cocktail   @relation(fields: [idcocktail], references: [idcocktail], onDelete: Cascade, onUpdate: NoAction, map: "fk_dosage_cocktail")
   etape        etape?     @relation(fields: [idetape], references: [idetape], onUpdate: NoAction, map: "fk_dosage_etape")
   ingredient   ingredient @relation(fields: [idingredient], references: [idingredient], onDelete: NoAction, onUpdate: NoAction, map: "fk_dosage_ingredient")

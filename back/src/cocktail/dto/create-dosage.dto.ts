@@ -1,4 +1,10 @@
-import { IsString, IsNumber, IsOptional, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 
 export class CreateDosageDto {
   @IsString()
@@ -15,4 +21,9 @@ export class CreateDosageDto {
   @IsOptional()
   @IsString()
   idetape?: string;
+
+  // Ingrédient optionnel : la recette se fait sans
+  @IsOptional()
+  @IsBoolean({ message: 'facultatif doit être vrai ou faux' })
+  facultatif?: boolean;
 }

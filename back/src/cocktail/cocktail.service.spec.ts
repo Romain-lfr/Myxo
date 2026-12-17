@@ -417,6 +417,44 @@ describe('CocktailService', () => {
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
+    it.each([
+      [true, true],
+      [false, false],
+      [undefined, false],
+    ])(
+      'facultatif = %p : transmis à ajouter_dosage comme %p',
+      async (facultatif, attendu) => {
+        prisma.dosage.findUnique.mockResolvedValue(null);
+        prisma.$queryRaw.mockResolvedValue([{}]);
+        await service.addDosage(
+          'COK-00001',
+          { ...dosage, facultatif },
+          'CPT-00001',
+        );
+        expect(prisma.$queryRaw.mock.calls[0].at(-1)).toBe(attendu);
+      },
+    );
+
+    it.each([
+      [true, false, { quantite: { increment: 2 }, facultatif: false }],
+      [true, true, { quantite: { increment: 2 } }],
+      [false, true, { quantite: { increment: 2 } }],
+    ])(
+      'déjà présent (optionnel : %p) et rajouté (optionnel : %p) : obligatoire dès qu’une étape l’exige',
+      async (avant, ajout, data) => {
+        prisma.dosage.findUnique.mockResolvedValue({
+          ...dosage,
+          facultatif: avant,
+        });
+        await service.addDosage(
+          'COK-00001',
+          { ...dosage, facultatif: ajout },
+          'CPT-00001',
+        );
+        expect(prisma.dosage.update.mock.calls[0][0].data).toEqual(data);
+      },
+    );
+
     it('refuse d’additionner deux unités différentes (409)', async () => {
       prisma.dosage.findUnique.mockResolvedValue({
         ...dosage,
@@ -787,6 +825,23 @@ describe('CocktailService', () => {
           },
         },
         data: { quantite: 3, unite: 'cl' },
+      });
+    });
+
+    it('rend un ingrédient optionnel', async () => {
+      prisma.cocktail.findUnique.mockResolvedValue(cocktailDe('CPT-00001'));
+      await service.modifierDosage(
+        'COK-00001',
+        'ING-00001',
+        3,
+        'cl',
+        'CPT-00001',
+        true,
+      );
+      expect(prisma.dosage.update.mock.calls[0][0].data).toEqual({
+        quantite: 3,
+        unite: 'cl',
+        facultatif: true,
       });
     });
 

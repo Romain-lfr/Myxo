@@ -87,6 +87,156 @@ describe('CompteService', () => {
     });
   });
 
+  describe('getCocktailsPresqueRealisables', () => {
+    const frigo = (...ingredients: string[]) => ({
+      idfrigo: 'FRG-00001',
+      frigo_composition: ingredients.map((idingredient) => ({ idingredient })),
+    });
+    const cocktail = (id: string, ...ingredients: string[]) => ({
+      idcocktail: id,
+      dosage: ingredients.map((idingredient) => ({
+        idingredient,
+        ingredient: { idingredient, nomingredient: `Nom ${idingredient}` },
+      })),
+    });
+
+    it.each([
+      ['pas de frigo', null],
+      ['frigo vide', frigo()],
+    ])('%s : liste vide, sans chercher de cocktail', async (_nom, f) => {
+      prisma.frigo.findUnique.mockResolvedValue(f);
+      await expect(
+        service.getCocktailsPresqueRealisables('CPT-00001', false),
+      ).resolves.toEqual([]);
+      expect(prisma.cocktail.findMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [true, false],
+      [false, undefined],
+    ])('mineur = %s : filtre alcool = %s', async (estMineur, alcool) => {
+      prisma.frigo.findUnique.mockResolvedValue(frigo('ING-00001'));
+      prisma.cocktail.findMany.mockResolvedValue([]);
+      await service.getCocktailsPresqueRealisables('CPT-00001', estMineur);
+      expect(prisma.cocktail.findMany.mock.calls[0][0].where.alcool).toBe(
+        alcool,
+      );
+    });
+
+    it('ne cherche que des publiés qui utilisent au moins un ingrédient du frigo', async () => {
+      prisma.frigo.findUnique.mockResolvedValue(frigo('ING-00001'));
+      prisma.cocktail.findMany.mockResolvedValue([]);
+      await service.getCocktailsPresqueRealisables('CPT-00001', false);
+      const where = prisma.cocktail.findMany.mock.calls[0][0].where;
+      expect(where.statut).toBe('publi_');
+      expect(where.dosage).toEqual({
+        some: { idingredient: { in: ['ING-00001'] }, facultatif: false },
+      });
+    });
+
+    it('garde ceux dont on a au moins 50 % et à qui il manque 2 ingrédients au plus, le moins de manquants d’abord', async () => {
+      prisma.frigo.findUnique.mockResolvedValue(
+        frigo('ING-00001', 'ING-00002', 'ING-00003'),
+      );
+      const possedes = ['ING-00001', 'ING-00002', 'ING-00003'];
+      prisma.cocktail.findMany.mockResolvedValue([
+        cocktail('COK-00001', ...possedes), // déjà réalisable
+        cocktail('COK-00002', ...possedes, 'ING-00004', 'ING-00005'), // 60 %, 2 manquants
+        cocktail('COK-00003', 'ING-00001', 'ING-00004', 'ING-00005'), // 33 %
+        cocktail('COK-00004', 'ING-00001', 'ING-00004'), // 50 %, 1 manquant
+        cocktail(
+          'COK-00005', // 50 %, mais 3 manquants
+          ...possedes,
+          'ING-00004',
+          'ING-00005',
+          'ING-00006',
+        ),
+      ]);
+      const resultat = await service.getCocktailsPresqueRealisables(
+        'CPT-00001',
+        false,
+      );
+      expect(
+        resultat.map((c) => [
+          c.idcocktail,
+          c.manquants.map((m) => m.idingredient),
+        ]),
+      ).toEqual([
+        ['COK-00004', ['ING-00004']],
+        ['COK-00002', ['ING-00004', 'ING-00005']],
+      ]);
+    });
+
+    it('ne propose pas un Gin Tonic quand on n’a que les glaçons (optionnels ou non)', async () => {
+      const ginTonic = (glaconsFacultatifs: boolean) => {
+        const c = cocktail('COK-00002', 'ING-00002', 'ING-00012', 'ING-00015');
+        return {
+          ...c,
+          dosage: c.dosage.map((d) => ({
+            ...d,
+            facultatif: d.idingredient === 'ING-00015' && glaconsFacultatifs,
+          })),
+        };
+      };
+      prisma.frigo.findUnique.mockResolvedValue(frigo('ING-00015'));
+      prisma.cocktail.findMany.mockResolvedValue([
+        ginTonic(true),
+        ginTonic(false),
+      ]);
+      await expect(
+        service.getCocktailsPresqueRealisables('CPT-00001', false),
+      ).resolves.toEqual([]);
+    });
+  });
+
+  describe('ingrédients optionnels et frigo', () => {
+    const dosage = (idingredient: string, facultatif = false) => ({
+      idingredient,
+      facultatif,
+      ingredient: { idingredient },
+    });
+
+    beforeEach(() => {
+      prisma.frigo.findUnique.mockResolvedValue({
+        idfrigo: 'FRG-00001',
+        frigo_composition: [{ idingredient: 'ING-00001' }],
+      });
+      prisma.cocktail.findMany.mockResolvedValue([
+        {
+          idcocktail: 'COK-00001', // il ne manque que l'optionnel
+          dosage: [dosage('ING-00001'), dosage('ING-00002', true)],
+        },
+        {
+          idcocktail: 'COK-00002', // il manque un obligatoire et un optionnel
+          dosage: [
+            dosage('ING-00001'),
+            dosage('ING-00002', true),
+            dosage('ING-00003'),
+          ],
+        },
+        {
+          idcocktail: 'COK-00003', // tout est optionnel, rien dans le frigo
+          dosage: [dosage('ING-00002', true)],
+        },
+      ]);
+    });
+
+    it('réalisable même sans l’ingrédient optionnel, mais pas avec un frigo sans aucun ingrédient de la recette', async () => {
+      const r = await service.getCocktailsRealisables('CPT-00001', false);
+      expect(r.map((c) => c.idcocktail)).toEqual(['COK-00001']);
+    });
+
+    it('un optionnel n’est jamais compté comme manquant', async () => {
+      const r = await service.getCocktailsPresqueRealisables(
+        'CPT-00001',
+        false,
+      );
+      expect(
+        r.map((c) => [c.idcocktail, c.manquants.map((m) => m.idingredient)]),
+      ).toEqual([['COK-00002', ['ING-00003']]]);
+    });
+  });
+
   describe('modifierCompte', () => {
     it('renvoie 409 si le pseudo ou l’email est déjà pris', async () => {
       prisma.compte.update.mockRejectedValue({ code: 'P2002' });
