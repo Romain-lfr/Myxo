@@ -214,13 +214,30 @@ describe('AjouterCocktail', () => {
       const appels = api.post.mock.calls.slice(1).map((c) => [c[0], c[1]]);
       expect(appels).toEqual([
         ['/api/cocktail/COK-00010/etape', { numeroetape: 1, descriptionetape: 'Piler la menthe' }],
-        ['/api/cocktail/COK-00010/dosage', { idingredient: 'ING-00001', quantite: 6, unite: 'feuille', idetape: 'ETP-00010' }],
+        ['/api/cocktail/COK-00010/dosage', { idingredient: 'ING-00001', quantite: 6, unite: 'feuille', idetape: 'ETP-00010', facultatif: false }],
         ['/api/cocktail/etape/ustensile', { idetape: 'ETP-00010', idustensile: 'UST-00001' }],
       ]);
       expect(api.put).toHaveBeenCalledWith('/api/cocktail/COK-00010', {
         nomcocktail: 'Mojito maison', description: 'Menthe, citron et beaucoup de glace',
         difficulte: 'Facile', alcool: false, duree: 1, statut: 'publi_',
       }, expect.any(Object));
+    });
+
+    it('envoie un ingrédient coché « Optionnel » comme facultatif', async () => {
+      connecter();
+      const { user } = ouvrir();
+      await allerAuxEtapes(user);
+      await ajouterEtape(user, 'Piler la menthe');
+      await user.type(screen.getByRole('textbox', { name: /Rechercher un ingrédient/ }), 'men');
+      await user.click(screen.getByText('Menthe'));
+      const caseOption = screen.getByRole('checkbox', { name: 'Menthe optionnel' });
+      expect(caseOption).not.toBeChecked(); // obligatoire par défaut
+      await user.click(caseOption);
+      expect(caseOption).toBeChecked();
+      await user.click(screen.getByRole('button', { name: 'Publier' }));
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+        '/api/cocktail/COK-00010/dosage', expect.objectContaining({ idingredient: 'ING-00001', facultatif: true }), expect.any(Object),
+      ));
     });
 
     it('« Continuer plus tard » enregistre les étapes, reste en brouillon et mène à Mes cocktails', async () => {

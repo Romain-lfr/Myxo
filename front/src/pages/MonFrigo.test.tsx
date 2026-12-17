@@ -17,10 +17,15 @@ const cocktails = [
   { idcocktail: 'COK-00002', nomcocktail: 'Lassi', image: [], avis: [] },
 ];
 
-function repondre({ frigo = composition, realisables = cocktails } = {}) {
+const presqueDe = (id: number, ...manquants: typeof ingredients) => ({
+  idcocktail: `COK-0001${id}`, nomcocktail: `Presque ${id}`, image: [], avis: [], manquants,
+});
+
+function repondre({ frigo = composition, realisables = cocktails, presque = [] as ReturnType<typeof presqueDe>[] | Error } = {}) {
   api.get.mockImplementation((url: string) => {
     if (url === '/api/compte/frigo') return Promise.resolve({ data: { frigo_composition: frigo } });
     if (url === '/api/compte/frigo/cocktails') return Promise.resolve({ data: realisables });
+    if (url === '/api/compte/frigo/cocktails/presque') return presque instanceof Error ? Promise.reject(presque) : Promise.resolve({ data: presque });
     return Promise.resolve({ data: ingredients });
   });
 }
@@ -31,7 +36,7 @@ async function ouvrir(options?: Parameters<typeof repondre>[0]) {
   connecter();
   repondre(options);
   const rendu = rendre(<MonFrigo />);
-  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(4));
   return rendu;
 }
 
@@ -136,6 +141,7 @@ describe('MonFrigo', () => {
     expect(await screen.findByText(/^Frigo vide !/)).toBeInTheDocument();
     // les cocktails réalisables sont relus : sans cet ingrédient, il peut y en avoir moins
     await waitFor(() => expect(appels('/api/compte/frigo/cocktails')).toBe(2));
+    expect(appels('/api/compte/frigo/cocktails/presque')).toBe(2);
   });
 
   it('ne supprime rien si on annule la confirmation', async () => {
@@ -143,6 +149,38 @@ describe('MonFrigo', () => {
     const { user } = await ouvrir();
     await user.click(await screen.findByRole('button', { name: 'Retirer Mangue' }));
     expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  describe('cocktails presque réalisables', () => {
+    it('affiche les ingrédients manquants et les ajoute au frigo en un clic', async () => {
+      const { user } = await ouvrir({ presque: [presqueDe(1, ingredients[0], ingredients[2])] });
+      const section = within(await screen.findByRole('region', { name: 'Presque prêts' }));
+      expect(section.getByText('Presque 1')).toBeInTheDocument();
+      expect(section.getByRole('button', { name: 'Ajouter Menthe au frigo' })).toBeInTheDocument();
+
+      await user.click(section.getByRole('button', { name: 'Ajouter Rhum au frigo' }));
+      expect(api.post).toHaveBeenCalledWith('/api/compte/frigo/ING-00003', { quantite: 1, unite: 'cl' }, expect.any(Object));
+      expect(emplacement()).toBe('/'); // le bouton n'ouvre pas la fiche
+      await waitFor(() => expect(appels('/api/compte/frigo/cocktails/presque')).toBe(2));
+    });
+
+    it('n’en montre que 6, puis tous avec « Voir les autres »', async () => {
+      const { user } = await ouvrir({ presque: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => presqueDe(i, ingredients[0])) });
+      const bouton = await screen.findByRole('button', { name: 'Voir les autres (2)' });
+      expect(screen.queryByText('Presque 7')).not.toBeInTheDocument();
+      await user.click(bouton);
+      expect(screen.getByText('Presque 8')).toBeInTheDocument();
+      expect(bouton).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['liste vide', []],
+      ['erreur de l’API', new Error('panne')],
+    ])('%s : section cachée, le reste de la page marche', async (_nom, presque) => {
+      await ouvrir({ presque });
+      expect(await screen.findByText('Smoothie mangue')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Presque prêts' })).not.toBeInTheDocument();
+    });
   });
 
   it('Retour mène à /compte', async () => {

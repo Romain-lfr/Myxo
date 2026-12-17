@@ -21,7 +21,7 @@ interface Ustensile {
 interface Etape {
   numeroetape: number;
   descriptionetape: string;
-  ingredients: { idingredient: string; quantite: number; unite: string }[];
+  ingredients: { idingredient: string; quantite: number; unite: string; facultatif: boolean }[];
   ustensiles: { idustensile: string }[];
 }
 
@@ -99,10 +99,10 @@ function AjouterCocktail() {
   const ajouterIngredientEtape = (index: number, idingredient?: string, categorie?: string) => {
     const id = idingredient || ingredients[0]?.idingredient || "";
     const unite = unitesPourCategorie(categorie ?? ingredients.find((i) => i.idingredient === id)?.categorie)[0];
-    modifierEtape(index, (e) => ({ ...e, ingredients: [...e.ingredients, { idingredient: id, quantite: 1, unite }] }));
+    modifierEtape(index, (e) => ({ ...e, ingredients: [...e.ingredients, { idingredient: id, quantite: 1, unite, facultatif: false }] }));
   };
 
-  const updateIngredient = (etapeIndex: number, ingIndex: number, field: string, value: string | number) =>
+  const updateIngredient = (etapeIndex: number, ingIndex: number, field: string, value: string | number | boolean) =>
     modifierEtape(etapeIndex, (e) => ({
       ...e,
       ingredients: e.ingredients.map((ing, j) => (j === ingIndex
@@ -207,6 +207,7 @@ function AjouterCocktail() {
             quantite: ing.quantite,
             unite: ing.unite,
             idetape,
+            facultatif: ing.facultatif,
           }, avecToken());
         }
 
@@ -439,6 +440,11 @@ function AjouterCocktail() {
                         <select aria-label={`Unité de ${nom}`} value={ing.unite} onChange={(ev) => updateIngredient(i, j, 'unite', ev.target.value)}>
                           {unitesPourCategorie(ingredients.find((x) => x.idingredient === ing.idingredient)?.categorie).map((u) => <option key={u} value={u}>{u}</option>)}
                         </select>
+                        <label className="dosages-form__option">
+                          <input type="checkbox" aria-label={`${nom} optionnel`} checked={ing.facultatif}
+                            onChange={(ev) => updateIngredient(i, j, 'facultatif', ev.target.checked)} />
+                          Optionnel
+                        </label>
                         <button type="button" className="dosages-form__retirer" aria-label={`Retirer ${nom}`} onClick={() => supprimerIngredient(i, j)}>×</button>
                       </li>
                     );

@@ -34,6 +34,7 @@ interface Dosage {
   idingredient: string;
   quantite: number;
   unite: string;
+  facultatif?: boolean;
   ingredient: { nomingredient: string };
 }
 
@@ -60,7 +61,7 @@ interface Cocktail {
 // « Feuilles de menthe (6 feuilles) » : évite « 6 feuilles Feuilles de menthe »
 const formatDosage = (d: Dosage, personnes: number) => {
   const quantite = Number(d.quantite) * personnes;
-  return `${d.ingredient.nomingredient} (${formatQuantite(quantite)} ${accorderUnite(d.unite, quantite)})`;
+  return `${d.ingredient.nomingredient} (${formatQuantite(quantite)} ${accorderUnite(d.unite, quantite)}${d.facultatif ? ", optionnel" : ""})`;
 };
 
 function CocktailDetail() {
@@ -276,7 +277,7 @@ function CocktailDetail() {
             <ul className="dosages">
               {cocktail.dosage.map((d, i) => (
                 <li key={i}>
-                  <span className="dosages__nom">{d.ingredient.nomingredient}</span>
+                  <span className="dosages__nom">{d.ingredient.nomingredient}{d.facultatif && <small> (optionnel)</small>}</span>
                   <span className="dosages__trait" aria-hidden="true" />
                   <span className="dosages__qte">{formatQuantite(Number(d.quantite) * personnes)}<small>{accorderUnite(d.unite, Number(d.quantite) * personnes)}</small></span>
                 </li>

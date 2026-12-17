@@ -123,6 +123,7 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
 .dosages { list-style: none; margin: 0; padding: 0; }
 .dosages li { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; }
 .dosages__nom { font-size: 17px; }
+.dosages__nom small { font-size: 14px; opacity: .75; }
 .dosages__trait { flex: 1; border-bottom: 2px dotted rgba(18, 58, 58, .35); transform: translateY(-4px); min-width: 16px; }
 .dosages__qte { font: italic 700 28px var(--font-titre); color: var(--paprika); white-space: nowrap; }
 .dosages__qte small { font: 400 15px var(--font-texte); color: var(--encre); margin-left: 5px; }
@@ -553,10 +554,12 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
 .nouveau p { margin: 0; flex-basis: 100%; }
 .nouveau select { padding: 5px 10px; border-radius: 10px; }
 .dosages-form { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.dosages-form li { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dotted rgba(18, 58, 58, .25); }
-.dosages-form__nom { flex: 1; font-weight: 500; }
+.dosages-form li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dotted rgba(18, 58, 58, .25); }
+.dosages-form__nom { flex: 1 1 110px; font-weight: 500; }
 .dosages-form input { width: 76px; padding: 6px 10px; border-radius: 10px; }
 .dosages-form select { padding: 6px 8px; border-radius: 10px; }
+.dosages-form__option { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.dosages-form .dosages-form__option input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--encre); cursor: pointer; }
 .dosages-form__retirer { border: 0; background: none; color: var(--paprika); font-size: 22px; line-height: 1; cursor: pointer; padding: 2px 8px; border-radius: 999px; }
 .dosages-form__retirer:hover { background: rgba(18, 58, 58, .1); }
 .ustensiles-form { margin-top: 12px; }
@@ -682,6 +685,10 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
 .monfrigo__edition .actions { margin-top: 0; }
 .monfrigo__realisables h2 { color: var(--mangue); }
 .monfrigo__recettes { grid-template-columns: minmax(0, 1fr); }
+.monfrigo__presque { margin-top: 48px; }
+.monfrigo__presque > .pill { margin-top: 20px; }
+.monfrigo__aide { margin: -6px 0 18px; max-width: 56ch; }
+.monfrigo__manque { align-self: center; font-size: 14px; font-weight: 600; }
 .monfrigo .vide { padding-top: 8px; }
 @media (min-width: 1300px) { .monfrigo__recettes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) {
@@ -729,6 +736,7 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
   .dosages-form li { flex-wrap: wrap; }
   .dosages-form__nom { flex-basis: 100%; }
   .dosages-form__retirer { margin-left: auto; }
+  .dosages-form__option { min-height: 40px; }
   .etape-form__entete { flex-wrap: wrap; }
 }
 

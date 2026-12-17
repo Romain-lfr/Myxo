@@ -10,7 +10,7 @@ interface Etape {
   idetape: string;
   numeroetape: number;
   descriptionetape: string;
-  dosage: { idingredient: string; quantite: number; unite: string; ingredient: { nomingredient: string } }[];
+  dosage: { idingredient: string; quantite: number; unite: string; facultatif?: boolean; ingredient: { nomingredient: string } }[];
   etape_ustensile: { idustensile: string; ustensile: { nomustensile: string } }[];
 }
 
@@ -193,7 +193,7 @@ function ModifierCocktail() {
   };
 
   const sauvegarderDosage = async (idetape: string, d: Etape["dosage"][number]) => {
-    await axios.put(`${API_URL}/cocktail/${idcocktail}/dosage/${d.idingredient}`, { quantite: Number(d.quantite), unite: d.unite }, avecToken());
+    await axios.put(`${API_URL}/cocktail/${idcocktail}/dosage/${d.idingredient}`, { quantite: Number(d.quantite), unite: d.unite, facultatif: !!d.facultatif }, avecToken());
     setEnregistre(`${idetape}-${d.idingredient}`);
   };
 
@@ -379,6 +379,15 @@ function ModifierCocktail() {
                             }}>
                             {unitesPourCategorie(ingredients.find((x) => x.idingredient === d.idingredient)?.categorie).map((u) => <option key={u} value={u}>{u}</option>)}
                           </select>
+                          <label className="dosages-form__option">
+                            <input type="checkbox" aria-label={`${d.ingredient.nomingredient} optionnel`} checked={!!d.facultatif}
+                              onChange={(ev) => {
+                                const copy = [...etapes];
+                                copy[i] = { ...copy[i], dosage: copy[i].dosage.map((x, k) => (k === j ? { ...x, facultatif: ev.target.checked } : x)) };
+                                setEtapes(copy);
+                              }} />
+                            Optionnel
+                          </label>
                           <button type="button" className="btn" aria-label={`Enregistrer ${d.ingredient.nomingredient}`}
                             onClick={() => sauvegarderDosage(e.idetape, d)}>Enregistrer</button>
                           <button type="button" className="dosages-form__retirer" aria-label={`Retirer ${d.ingredient.nomingredient}`}

@@ -170,6 +170,15 @@ describe('CocktailDetail', () => {
       expect(quantites()).toEqual(['3cl', '24cl', '2tranches']);
     });
 
+    it('signale les ingrédients optionnels, et seulement eux', async () => {
+      const c = cocktail();
+      const menthe = { idingredient: 'ING-00003', quantite: 6, unite: 'feuille', facultatif: true, ingredient: { nomingredient: 'Menthe' } };
+      await ouvrir({ ...c, dosage: [...c.dosage, menthe], etape: [{ ...c.etape[0], dosage: [...c.etape[0].dosage, menthe] }] });
+      const noms = Array.from(document.querySelectorAll('.dosages__nom')).map((x) => x.textContent);
+      expect(noms).toEqual(['Rhum', 'Jus d’ananas', 'Menthe (optionnel)']);
+      expect(screen.getByText('Avec : Rhum (1,5 cl), Menthe (6 feuilles, optionnel)')).toBeInTheDocument();
+    });
+
     it('s’arrête à 20 personnes', async () => {
       const { user } = await ouvrir();
       const plus = screen.getByRole('button', { name: 'Une personne de plus' });

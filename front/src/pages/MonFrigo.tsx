@@ -17,9 +17,18 @@ interface FrigoComposition {
   ingredient: { nomingredient: string; categorie: string };
 }
 
+interface PresqueRealisable extends RecetteResume {
+  manquants: { idingredient: string; nomingredient: string; categorie: string }[];
+}
+
+// Cocktails presque réalisables affichés avant « Voir les autres »
+const NB_PRESQUE = 6;
+
 function MonFrigo() {
   const [composition, setComposition] = useState<FrigoComposition[] | null>(null);
   const [cocktails, setCocktails] = useState<RecetteResume[] | null>(null);
+  const [presque, setPresque] = useState<PresqueRealisable[]>([]);
+  const [toutVoir, setToutVoir] = useState(false);
   const [ingredients, setIngredients] = useState<{ idingredient: string; nomingredient: string; categorie: string }[]>([]);
   const [recherche, setRecherche] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
@@ -28,13 +37,20 @@ function MonFrigo() {
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
-  // Relit le frigo et les cocktails réalisables (qui en dépendent) sans recharger la page
+  // Simple suggestion : si elle échoue, le reste de la page marche quand même
+  const chargerPresque = useCallback(() =>
+    axios.get(`${API_URL}/compte/frigo/cocktails/presque`, avecToken())
+      .then((res) => setPresque(res.data))
+      .catch(() => setPresque([])), []);
+
+  // Relit le frigo et les cocktails (qui en dépendent) sans recharger la page
   const chargerFrigo = useCallback(() => Promise.all([
     axios.get(`${API_URL}/compte/frigo`, avecToken())
       .then((res) => setComposition(res.data.frigo_composition)),
     axios.get(`${API_URL}/compte/frigo/cocktails`, avecToken())
       .then((res) => setCocktails(res.data)),
-  ]), []);
+    chargerPresque(),
+  ]), [chargerPresque]);
 
   useEffect(() => {
     if (!token) { navigate("/login"); return; }
@@ -69,6 +85,7 @@ function MonFrigo() {
     // Un cocktail peut ne plus être réalisable sans cet ingrédient
     axios.get(`${API_URL}/compte/frigo/cocktails`, avecToken())
       .then((res) => setCocktails(res.data));
+    chargerPresque();
   };
 
   const contenu = composition ?? [];
@@ -171,6 +188,29 @@ function MonFrigo() {
             <ul className="recettes monfrigo__recettes">
               {cocktails!.map((c) => <CarteRecette key={c.idcocktail} c={c} />)}
             </ul>
+          )}
+
+          {presque.length > 0 && (
+            <section className="monfrigo__presque" aria-labelledby="titre-presque">
+              <h2 id="titre-presque">Presque prêts</h2>
+              <p className="monfrigo__aide">Il te manque un ou deux ingrédients. Clique dessus si tu les as, ils iront dans ton frigo.</p>
+              <ul className="recettes monfrigo__recettes">
+                {(toutVoir ? presque : presque.slice(0, NB_PRESQUE)).map((c) => (
+                  <CarteRecette key={c.idcocktail} c={c}>
+                    <span className="monfrigo__manque">Il manque :</span>
+                    {c.manquants.map((m) => (
+                      <button key={m.idingredient} type="button" className="pill pill--petite" aria-label={`Ajouter ${m.nomingredient} au frigo`}
+                        onClick={() => handleAjouter(m.idingredient, m.categorie)}>
+                        <span aria-hidden="true">+</span> {m.nomingredient}
+                      </button>
+                    ))}
+                  </CarteRecette>
+                ))}
+              </ul>
+              {!toutVoir && presque.length > NB_PRESQUE && (
+                <button type="button" className="pill" onClick={() => setToutVoir(true)}>Voir les autres ({presque.length - NB_PRESQUE})</button>
+              )}
+            </section>
           )}
         </section>
       </div>

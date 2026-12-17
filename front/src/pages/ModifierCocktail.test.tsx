@@ -297,8 +297,18 @@ describe('ModifierCocktail', () => {
       await user.type(quantite, '8');
       await user.selectOptions(etape(1).getByLabelText('Unité de Menthe'), 'pincée');
       await user.click(etape(1).getByRole('button', { name: 'Enregistrer Menthe' }));
-      expect(api.put).toHaveBeenCalledWith('/api/cocktail/COK-00001/dosage/ING-00001', { quantite: 8, unite: 'pincée' }, expect.any(Object));
+      expect(api.put).toHaveBeenCalledWith('/api/cocktail/COK-00001/dosage/ING-00001', { quantite: 8, unite: 'pincée', facultatif: false }, expect.any(Object));
       expect(await etape(1).findByRole('status')).toHaveTextContent('Enregistré ✓');
+    });
+
+    it('rend un ingrédient optionnel', async () => {
+      const { user } = await ouvrir();
+      const caseOption = etape(1).getByRole('checkbox', { name: 'Menthe optionnel' });
+      expect(caseOption).not.toBeChecked();
+      await user.click(caseOption);
+      expect(caseOption).toBeChecked();
+      await user.click(etape(1).getByRole('button', { name: 'Enregistrer Menthe' }));
+      expect(api.put).toHaveBeenCalledWith('/api/cocktail/COK-00001/dosage/ING-00001', { quantite: 6, unite: 'feuille', facultatif: true }, expect.any(Object));
     });
 
     it('retire un ingrédient après confirmation, rien si on annule', async () => {
@@ -332,7 +342,7 @@ describe('ModifierCocktail', () => {
       const { user } = rendre(<ModifierCocktail />, { route: '/cocktail/Mojito/modifier', path: '/cocktail/:nom/modifier' });
       await screen.findByDisplayValue('Le classique cubain');
       await user.click(etape(1).getByRole('button', { name: 'Enregistrer Menthe' }));
-      expect(api.put).toHaveBeenCalledWith('/api/cocktail/COK-00001/dosage/ING-00001', { quantite: 6, unite: 'feuille' }, expect.any(Object));
+      expect(api.put).toHaveBeenCalledWith('/api/cocktail/COK-00001/dosage/ING-00001', { quantite: 6, unite: 'feuille', facultatif: false }, expect.any(Object));
     });
 
     it('la recherche d’une étape n’ouvre pas la liste des autres étapes', async () => {
