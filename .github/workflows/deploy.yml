@@ -33,8 +33,18 @@ jobs:
           FTP_PASS: ${{ secrets.FTP_PASSWORD }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          # Diagnostic : le FTP est-il joignable depuis cette machine GitHub ? (certaines IP peuvent être bloquées)
+          HOTE="${FTP_HOST#ftp://}"; HOTE="${HOTE%%[:/]*}"
+          if timeout 20 bash -c 'read -r -t 15 _ < "/dev/tcp/$0/21"' "$HOTE"; then
+            echo "Port 21 joignable depuis cette machine"
+          else
+            echo "::error::Port 21 injoignable depuis cette machine GitHub : relancer le job (Re-run failed jobs) en donne une autre"
+            exit 1
+          fi
           envoyer() {
             lftp -u "$FTP_USER,$FTP_PASS" "$FTP_HOST" -e "
+              debug 3;
+              set dns:order inet;
               set ftp:ssl-allow no;
               set ftp:passive-mode on;
               set net:max-retries 5;
