@@ -8,6 +8,12 @@ export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [q, setQ] = useState("");
+  // Menu replié sur tablette et téléphone (bouton « Menu ») ; toujours visible sur ordinateur (CSS)
+  // Mémorise l'URL où il a été ouvert : il se referme de lui-même dès qu'on change de page
+  const urlCourante = location.pathname + location.search;
+  const [menuOuvertSur, setMenuOuvertSur] = useState<string | null>(null);
+  const menuOuvert = menuOuvertSur === urlCourante;
+  const setMenuOuvert = (ouvert: boolean) => setMenuOuvertSur(ouvert ? urlCourante : null);
   const connecte = !!localStorage.getItem("token");
   const estMineur = localStorage.getItem("estMineur") === "true";
   const alcool = new URLSearchParams(location.search).get("alcool");
@@ -40,37 +46,50 @@ export default function Header() {
   };
 
   return (
-    <header className="header" ref={refHeader}>
+    <header className="header" ref={refHeader} onKeyDown={(e) => { if (e.key === "Escape") setMenuOuvert(false); }}>
       <div className="header__inner">
         <div className="header__marque">
           <Link to="/" className="logo" aria-label="Myxo, accueil"><Logo /></Link>
           <span className="badge-beta" title="Le site est en cours de développement">Bêta</span>
         </div>
 
-        <nav className="nav" aria-label="Navigation principale">
-          {/* Link et non NavLink : NavLink marquerait « Tous » actif même sur /?alcool=… */}
-          <Link to="/" aria-current={!alcool && location.pathname === "/" ? "page" : undefined}>Tous</Link>
-          <Link to="/?alcool=false" aria-current={alcool === "false" ? "page" : undefined}>Sans alcool</Link>
-          {!estMineur && <Link to="/?alcool=true" aria-current={alcool === "true" ? "page" : undefined}>Avec alcool</Link>}
-          {connecte && <Link to="/compte/frigo">Mon frigo</Link>}
-        </nav>
-
         <form className="header__search" onSubmit={rechercher} role="search">
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un cocktail" aria-label="Rechercher un cocktail" />
         </form>
 
-        <div className="header__actions">
-          {connecte ? (
-            <>
-              <Link to="/compte" className="pill">Mon compte</Link>
-              <button className="pill pill--mangue" onClick={deconnexion}>Déconnexion</button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="pill">Connexion</Link>
-              <Link to="/register" className="pill pill--mangue">Inscription</Link>
-            </>
-          )}
+        <button
+          type="button"
+          className="header__burger pill"
+          aria-expanded={menuOuvert}
+          aria-controls="header-menu"
+          onClick={() => setMenuOuvert(!menuOuvert)}
+        >
+          <span className="header__burger-icone" aria-hidden="true"><span /></span>
+          {menuOuvert ? "Fermer" : "Menu"}
+        </button>
+
+        <div id="header-menu" className={`header__menu${menuOuvert ? " header__menu--ouvert" : ""}`}>
+          <nav className="nav" aria-label="Navigation principale">
+            {/* Link et non NavLink : NavLink marquerait « Tous » actif même sur /?alcool=… */}
+            <Link to="/" aria-current={!alcool && location.pathname === "/" ? "page" : undefined}>Tous</Link>
+            <Link to="/?alcool=false" aria-current={alcool === "false" ? "page" : undefined}>Sans alcool</Link>
+            {!estMineur && <Link to="/?alcool=true" aria-current={alcool === "true" ? "page" : undefined}>Avec alcool</Link>}
+            {connecte && <Link to="/compte/frigo">Mon frigo</Link>}
+          </nav>
+
+          <div className="header__actions">
+            {connecte ? (
+              <>
+                <Link to="/compte" className="pill">Mon compte</Link>
+                <button className="pill pill--mangue" onClick={deconnexion}>Déconnexion</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="pill">Connexion</Link>
+                <Link to="/register" className="pill pill--mangue">Inscription</Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </header>

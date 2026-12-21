@@ -69,6 +69,45 @@ describe('Header (pages)', () => {
     expect(screen.getByRole('link', { name: 'Tous' })).toHaveAttribute('aria-current', 'page');
   });
 
+  describe('menu replié (tablette et téléphone)', () => {
+    it('le bouton « Menu » contrôle le panneau de navigation et des actions', () => {
+      connecter();
+      rendre(<Header />);
+      const bouton = screen.getByRole('button', { name: 'Menu' });
+      expect(bouton).toHaveAttribute('aria-expanded', 'false');
+      const panneau = document.getElementById(bouton.getAttribute('aria-controls')!);
+      expect(panneau).toContainElement(screen.getByRole('navigation', { name: 'Navigation principale' }));
+      expect(panneau).toContainElement(screen.getByRole('link', { name: 'Mon compte' }));
+      expect(panneau).not.toContainElement(screen.getByRole('searchbox'));
+    });
+
+    it('ouvre puis referme le menu', async () => {
+      const { user } = rendre(<Header />);
+      await user.click(screen.getByRole('button', { name: 'Menu' }));
+      const fermer = screen.getByRole('button', { name: 'Fermer' });
+      expect(fermer).toHaveAttribute('aria-expanded', 'true');
+      expect(document.getElementById('header-menu')).toHaveClass('header__menu--ouvert');
+      await user.click(fermer);
+      expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+      expect(document.getElementById('header-menu')).not.toHaveClass('header__menu--ouvert');
+    });
+
+    it('referme le menu avec Échap', async () => {
+      const { user } = rendre(<Header />);
+      await user.click(screen.getByRole('button', { name: 'Menu' }));
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('referme le menu après avoir suivi un lien', async () => {
+      const { user } = rendre(<Header />, { route: '/' });
+      await user.click(screen.getByRole('button', { name: 'Menu' }));
+      await user.click(screen.getByRole('link', { name: 'Sans alcool' }));
+      expect(emplacement()).toBe('/?alcool=false');
+      expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   describe('hauteur du header (footer toujours sous l’écran)', () => {
     afterEach(() => {
       vi.unstubAllGlobals();

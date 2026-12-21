@@ -81,15 +81,46 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
 }
 .header__search input::placeholder { color: rgba(252, 235, 209, .65); }
 .header__actions { display: flex; gap: 8px; }
+/* Ordinateur : navigation et actions dans la barre (le conteneur du menu s'efface) */
+.header__menu { display: contents; }
+.header__marque { order: 0; }
+.nav { order: 1; }
+.header__search { order: 2; }
+.header__actions { order: 3; }
+.header__burger { display: none; }
+.header__burger-icone { position: relative; width: 16px; height: 12px; }
+.header__burger-icone span, .header__burger-icone::before, .header__burger-icone::after { content: ""; position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s, opacity .2s; }
+.header__burger-icone::before { top: 0; }
+.header__burger-icone span { top: 5px; }
+.header__burger-icone::after { top: 10px; }
+.header__burger[aria-expanded="true"] .header__burger-icone::before { transform: translateY(5px) rotate(45deg); }
+.header__burger[aria-expanded="true"] .header__burger-icone span { opacity: 0; }
+.header__burger[aria-expanded="true"] .header__burger-icone::after { transform: translateY(-5px) rotate(-45deg); }
+
+/* Tablette et téléphone : la barre complète ne tient plus sur une ligne → bouton « Menu »
+   qui déplie la navigation et les actions sous le logo */
+@media (max-width: 1200px) {
+  .header__burger { display: inline-flex; order: 2; }
+  .header__search { order: 1; }
+  .header__menu { display: none; order: 3; width: 100%; flex-direction: column; gap: 16px; padding: 12px 0 4px; border-top: 1px solid rgba(252, 235, 209, .2); }
+  .header__menu--ouvert { display: flex; }
+  .nav { flex-wrap: wrap; }
+  .header__actions { flex-wrap: wrap; }
+}
 
 /* ---------- Page ---------- */
 .page { width: 100%; padding: 0 var(--marge) 64px; }
 
 @media (max-width: 720px) {
+  /* Téléphone : logo + Menu, puis la recherche en pleine largeur, puis le menu déplié */
+  .header__burger { margin-left: auto; }
   .header__search { order: 3; max-width: none; width: 100%; margin-left: 0; }
-  .header__actions { margin-left: auto; }
+  .header__menu { order: 4; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Modifier la recette : le titre (lettres descendantes) ne touche pas le premier libellé */
+.creation__grille.modification { margin-top: 32px; }
 
 /* ============ Page détail cocktail ============ */
 .fiche__retour { margin: 24px 0 8px; }
@@ -572,9 +603,12 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
 }
 .creation .connexion__erreur { margin-top: 16px; }
 
+/* Tablette : ingrédients et ustensiles l'un sous l'autre, chaque ligne d'ingrédient tient sur une ligne */
+@media (max-width: 1100px) {
+  .etape-form__colonnes { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
 @media (max-width: 720px) {
   .etape-form { padding: 20px; }
-  .etape-form__colonnes { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 
 /* ============ Modification d'un cocktail ============ */
@@ -717,17 +751,15 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
    Mesuré à 320 / 375 / 768 / 1024 px. Les grilles utilisent minmax(0, 1fr) : une colonne « 1fr » s'élargit
    au contenu le plus long et fait déborder la page (cartes coupées à droite). */
 @media (max-width: 720px) {
-  /* Header compact : logo + actions, puis la navigation (liens jamais coupés en deux), puis la recherche.
-     Il n'est plus collant : un header de plusieurs lignes figé mangerait un quart de l'écran. */
+  /* Header compact. Il n'est plus collant : figé, le menu déplié mangerait l'écran. */
   .header { position: static; }
   .header__inner { gap: 12px 16px; padding-top: 12px; padding-bottom: 12px; }
   .logo { font-size: 24px; }
   .logo svg { height: 32px; }
-  .header__actions { order: 2; margin-left: auto; }
-  .nav { order: 3; width: 100%; gap: 2px; flex-wrap: wrap; }
-  .nav a { white-space: nowrap; padding: 8px 9px; font-size: 14px; }
-  .header__actions .pill { padding-left: 14px; padding-right: 14px; }
-  .header__search { order: 4; }
+  /* Menu déplié : liens les uns sous les autres, actions côte à côte en pleine largeur */
+  .nav { flex-direction: column; gap: 2px; }
+  .nav a { padding: 10px 14px; }
+  .header__actions .pill { flex: 1; justify-content: center; }
 
   /* Lignes d'ingrédients d'une étape (modification) : le nom sur sa ligne, les réglages dessous */
   .dosages-form li { flex-wrap: wrap; }
