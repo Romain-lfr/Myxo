@@ -17,10 +17,13 @@ import ModifierCompte from "./pages/ModifierCompte";
 import MonFrigo from "./pages/MonFrigo";
 import PageIntrouvable from "./pages/PageIntrouvable";
 import APropos from "./pages/APropos";
+import Confirmation from "./pages/Confirmation";
+import RemonterEnHaut from "./pages/RemonterEnHaut";
 
 function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <RemonterEnHaut />
       <div className="layout">
       <Header />
       <Routes>
@@ -43,6 +46,7 @@ function App() {
       </Routes>
       <Footer />
       </div>
+      <Confirmation />
     </BrowserRouter>
   );
 }

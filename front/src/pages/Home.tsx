@@ -296,16 +296,18 @@ function Home() {
                                     </span>
                                 }
                             />
-                            <span className="vedette__legende">
-                                {vedette.avis.length > 0 ? "Le mieux noté" : "Dernière recette"}
-                            </span>
-                            <span className="vedette__nom">{vedette.nomcocktail}</span>
-                            <span className="vedette__desc">{vedette.description}</span>
-                            <span className="vedette__meta">
-                                <span className={`statut statut--${vedette.difficulte}`}>{vedette.difficulte}</span>
-                                <span>{vedette.duree} min</span>
-                                <span>{vedette.avis.length > 0 ? `${formatNote(getMoyenne(vedette))}/5 (${vedette.avis.length} avis)` : "Aucun avis"}</span>
-                                <span className={`tag ${vedette.alcool ? "tag--alcool" : ""}`}>{vedette.alcool ? "Alcool" : "Sans alcool"}</span>
+                            <span className="vedette__texte">
+                                <span className="vedette__legende">
+                                    {vedette.avis.length > 0 ? "Le mieux noté" : "Dernière recette"}
+                                </span>
+                                <span className="vedette__nom">{vedette.nomcocktail}</span>
+                                <span className="vedette__desc">{vedette.description}</span>
+                                <span className="vedette__meta">
+                                    <span className={`statut statut--${vedette.difficulte}`}>{vedette.difficulte}</span>
+                                    <span>{vedette.duree} min</span>
+                                    <span>{vedette.avis.length > 0 ? `${formatNote(getMoyenne(vedette))}/5 (${vedette.avis.length} avis)` : "Aucun avis"}</span>
+                                    <span className={`tag ${vedette.alcool ? "tag--alcool" : ""}`}>{vedette.alcool ? "Alcool" : "Sans alcool"}</span>
+                                </span>
                             </span>
                         </button>
                     )}

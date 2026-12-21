@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import MonFrigo from './MonFrigo';
-import { api, connecter, emplacement, rendre } from '../test/utils';
+import { api, connecter, emplacement, rendre, repondreConfirmation } from '../test/utils';
 
 const ingredients = [
   { idingredient: 'ING-00001', nomingredient: 'Menthe', categorie: 'autre' },
@@ -137,6 +137,7 @@ describe('MonFrigo', () => {
   it('supprime un ingrédient après confirmation', async () => {
     const { user } = await ouvrir();
     await user.click(await screen.findByRole('button', { name: 'Retirer Mangue' }));
+    await repondreConfirmation(user, true);
     expect(api.delete).toHaveBeenCalledWith('/api/compte/frigo/ING-00002', expect.any(Object));
     expect(await screen.findByText(/^Frigo vide !/)).toBeInTheDocument();
     // les cocktails réalisables sont relus : sans cet ingrédient, il peut y en avoir moins
@@ -145,9 +146,9 @@ describe('MonFrigo', () => {
   });
 
   it('ne supprime rien si on annule la confirmation', async () => {
-    vi.mocked(window.confirm).mockReturnValue(false);
     const { user } = await ouvrir();
     await user.click(await screen.findByRole('button', { name: 'Retirer Mangue' }));
+    await repondreConfirmation(user, false);
     expect(api.delete).not.toHaveBeenCalled();
   });
 

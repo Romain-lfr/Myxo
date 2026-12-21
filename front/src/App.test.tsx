@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from './App';
 import { api } from './test/utils';
 
@@ -21,6 +22,14 @@ describe('App (routes)', () => {
   ])('%s affiche la bonne page', async (url, { role, name }) => {
     ouvrir(url);
     expect(await screen.findByRole(role, { name })).toBeInTheDocument();
+  });
+
+  it('remonte en haut de page quand on change de page', async () => {
+    ouvrir('/');
+    const remonter = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    await userEvent.click((await screen.findAllByRole('link', { name: /propos/i }))[0]);
+    expect(await screen.findByRole('heading', { name: /Le bar à la maison/ })).toBeInTheDocument();
+    expect(remonter).toHaveBeenCalledWith(0, 0);
   });
 
   it.each(['/', '/login', '/register', '/compte/frigo', '/cocktail/Mojito'])(

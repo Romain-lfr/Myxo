@@ -9,6 +9,7 @@ import { avecToken, tokenSiConnecte } from "../utils/api";
 import { formatNote, formatQuantite, noteMoyenne } from "../utils/format";
 import { accorderUnite, estAPartager, PERSONNES_MAX } from "../utils/portions";
 import { API_URL } from "../config";
+import { demanderConfirmation } from "../utils/confirmation";
 
 interface Reponse {
   idreponse: string;
@@ -113,7 +114,7 @@ function CocktailDetail() {
   };
 
   const handleSupprimerAvis = async (idavis: string) => {
-    if (!confirm("Supprimer cet avis ?")) return;
+    if (!(await demanderConfirmation({ titre: "Supprimer cet avis ?", texte: "Ses réponses seront effacées aussi. C'est définitif." }))) return;
     await axios.delete(`${API_URL}/avis/${idavis}`, auth);
     await charger();
   };
@@ -125,7 +126,7 @@ function CocktailDetail() {
   };
 
   const supprimerReponse = async (idreponse: string) => {
-    if (!confirm("Supprimer cette réponse ?")) return;
+    if (!(await demanderConfirmation({ titre: "Supprimer cette réponse ?", texte: "C'est définitif." }))) return;
     await axios.delete(`${API_URL}/avis/reponse/${idreponse}`, auth);
     await charger();
   };

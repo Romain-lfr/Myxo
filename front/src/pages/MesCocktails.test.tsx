@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import MesCocktails from './MesCocktails';
-import { api, connecter, emplacement, rendre } from '../test/utils';
+import { api, connecter, emplacement, rendre, repondreConfirmation } from '../test/utils';
 
 const cocktails = [
   { idcocktail: 'COK-00001', nomcocktail: 'Piña Colada', statut: 'publi_', alcool: true, difficulte: 'Moyen', duree: 7, image: [{ urlimage: '/public/images/1.webp' }] },
@@ -63,6 +63,7 @@ describe('MesCocktails', () => {
   it('supprime après confirmation et retire la carte sans recharger', async () => {
     const { user } = await ouvrir();
     await user.click(screen.getAllByRole('button', { name: 'Supprimer' })[0]);
+    await repondreConfirmation(user, true);
     expect(api.delete).toHaveBeenCalledWith('/api/cocktail/COK-00001', expect.any(Object));
     await waitFor(() => expect(screen.queryByText('Piña Colada')).not.toBeInTheDocument());
     expect(screen.getByText('Mojito')).toBeInTheDocument();
@@ -70,9 +71,9 @@ describe('MesCocktails', () => {
   });
 
   it('ne supprime rien si on annule la confirmation', async () => {
-    vi.mocked(window.confirm).mockReturnValue(false);
     const { user } = await ouvrir();
     await user.click(screen.getAllByRole('button', { name: 'Supprimer' })[0]);
+    await repondreConfirmation(user, false);
     expect(api.delete).not.toHaveBeenCalled();
   });
 

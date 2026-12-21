@@ -422,25 +422,22 @@ h1, h2, h3 { font-family: var(--font-titre); font-style: italic; font-weight: 70
   .recette, .recette:hover, .recette:hover .recette__visuel, .vedette__visuel, .pill:active, .btn:active { transform: none; }
 }
 
-/* Recette mise en avant : image à gauche, texte à côté */
-.vedette { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; max-width: 620px; justify-self: center; display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 28px; row-gap: 6px; align-content: center; }
-.vedette:focus-visible { outline: 3px solid var(--mangue); outline-offset: 8px; border-radius: 12px; }
-.vedette__visuel { grid-column: 1; grid-row: 1 / span 5; width: 220px; height: 220px; border-radius: 28px; object-fit: cover; display: block; box-shadow: 12px 12px 0 var(--paprika); transform: rotate(-2deg); transition: transform .2s; }
+/* Recette mise en avant : carte sable comme les autres recettes, image à gauche, texte à côté */
+.vedette { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; max-width: 620px; justify-self: center; display: flex; align-items: center; gap: 32px; padding: 28px; padding-bottom: 32px; background: var(--fond-carte); color: var(--encre); border-radius: var(--radius-card); }
+.vedette:focus-visible { outline: 3px solid var(--mangue); outline-offset: 4px; }
+.vedette__visuel { flex: none; width: clamp(140px, 15vw, 200px); aspect-ratio: 1; border-radius: 28px; object-fit: cover; display: block; box-shadow: 10px 10px 0 var(--paprika); transform: rotate(-2deg); transition: transform .2s; }
 .vedette__visuel--vide { display: grid; place-items: center; color: var(--encre); }
 .vedette__visuel--vide svg { width: 110px; height: 110px; }
-.vedette__legende, .vedette__nom, .vedette__desc, .vedette__meta { grid-column: 2; }
-.vedette__legende { font-size: 14px; opacity: .75; align-self: end; }
+.vedette__texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vedette__legende { font-size: 14px; opacity: .75; }
 .vedette__nom { font: italic 700 clamp(28px, 3vw, 42px) var(--font-titre); line-height: 1.05; }
 .vedette:hover .vedette__nom { text-decoration: underline; text-decoration-color: var(--mangue); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .vedette__desc { font-size: 16px; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.vedette__meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 15px; margin-top: 4px; align-self: start; }
-.vedette .tag { border-color: var(--sable); color: var(--sable); }
-.vedette .tag--alcool { border-color: var(--mangue); color: var(--encre); }
+.vedette__meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 15px; margin-top: 4px; }
 @media (max-width: 520px) {
-  .vedette { grid-template-columns: minmax(0, 1fr); }
+  .vedette { flex-direction: column; align-items: stretch; gap: 22px; padding: 20px; }
   /* Photo en pleine largeur : pas d'inclinaison et ombre gardée dans l'écran */
-  .vedette__visuel { grid-row: auto; width: 100%; height: 200px; transform: none; box-shadow: 8px 8px 0 var(--paprika); }
-  .vedette__legende, .vedette__nom, .vedette__desc, .vedette__meta { grid-column: 1; }
+  .vedette__visuel { width: 100%; height: 200px; aspect-ratio: auto; transform: none; box-shadow: 8px 8px 0 var(--paprika); }
 }
 
 /* ============ Page connexion ============ */
@@ -893,4 +890,25 @@ h1, h2 { text-wrap: balance; }
   .modifier-compte .connexion__gauche .profil__mail { grid-column: 2; grid-row: 2; align-self: start; }
   .modifier-compte .photo-profil, .modifier-compte .photo-profil__aide, .modifier-compte .photo-profil__message { grid-column: 1 / -1; justify-content: flex-start; }
   .modifier-compte .photo-profil { margin-top: 12px; }
+}
+
+/* ============ Fenêtre de confirmation ============ */
+.confirmation { width: min(460px, calc(100vw - 32px)); margin: auto; padding: 0; border: 0; border-radius: var(--radius-card); background: var(--fond-carte); color: var(--encre); }
+.confirmation::backdrop { background: rgba(18, 58, 58, .75); }
+.confirmation[open] { animation: confirmation-entree .18s ease-out; }
+.confirmation__carte { padding: 28px 32px; }
+.confirmation h2 { font-size: 28px; line-height: 1.15; overflow-wrap: anywhere; }
+.confirmation p { margin: 12px 0 0; }
+.confirmation__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 28px; }
+.confirmation .pill { border-color: var(--encre); color: var(--encre); }
+.confirmation .pill:hover { background: rgba(18, 58, 58, .1); }
+.confirmation .confirmation__valider { background: var(--paprika); border-color: var(--paprika); color: var(--sable); }
+.confirmation .confirmation__valider:hover { background: var(--encre); border-color: var(--encre); }
+.confirmation :focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+html:has(.confirmation[open]) { overflow: hidden; }
+@keyframes confirmation-entree { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .confirmation[open] { animation: none; } }
+@media (max-width: 480px) {
+  .confirmation__carte { padding: 24px 20px; }
+  .confirmation__actions .pill { flex: 1; min-height: 44px; }
 }

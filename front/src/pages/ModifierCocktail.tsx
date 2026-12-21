@@ -5,6 +5,7 @@ import "./myxo.css";
 import { avecToken, messageApi } from "../utils/api";
 import { unitesPourCategorie } from "../utils/unites";
 import { API_URL } from "../config";
+import { demanderConfirmation } from "../utils/confirmation";
 
 interface Etape {
   idetape: string;
@@ -142,7 +143,7 @@ function ModifierCocktail() {
   };
 
   const handleSupprimer = async () => {
-    if (!confirm("Supprimer ce cocktail ?")) return;
+    if (!(await demanderConfirmation({ titre: `Supprimer « ${nom} » ?`, texte: "Ses étapes, ses avis et ses favoris seront effacés aussi. C'est définitif." }))) return;
     const token = localStorage.getItem("token");
     if (!token) { navigate("/login"); return; }
     try {
@@ -182,7 +183,7 @@ function ModifierCocktail() {
   };
 
   const supprimerEtape = async (e: Etape) => {
-    if (!confirm("Supprimer cette étape ?")) return;
+    if (!(await demanderConfirmation({ titre: `Supprimer l'étape ${e.numeroetape} ?` }))) return;
     try {
       await axios.delete(`${API_URL}/cocktail/etape/${e.idetape}`, avecToken());
       setEtapes(etapes.filter((et) => et.idetape !== e.idetape));
@@ -198,7 +199,7 @@ function ModifierCocktail() {
   };
 
   const retirerIngredient = async (i: number, idetape: string, d: Etape["dosage"][number]) => {
-    if (!confirm(`Retirer ${d.ingredient.nomingredient} de la recette ?`)) return;
+    if (!(await demanderConfirmation({ titre: `Retirer « ${d.ingredient.nomingredient} » de la recette ?`, action: "Retirer" }))) return;
     try {
       await axios.delete(`${API_URL}/cocktail/${idcocktail}/dosage/${d.idingredient}`, avecToken());
       const copy = [...etapes];

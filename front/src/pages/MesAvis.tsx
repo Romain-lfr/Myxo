@@ -7,6 +7,7 @@ import "./myxo.css";
 import { avecToken, messageApi } from "../utils/api";
 import { formatNote, noteMoyenne } from "../utils/format";
 import { API_URL } from "../config";
+import { demanderConfirmation } from "../utils/confirmation";
 
 interface Avis {
   idavis: string;
@@ -69,7 +70,7 @@ function MesAvis() {
   };
 
   const handleSupprimer = async (idavis: string) => {
-    if (!confirm("Supprimer cet avis ?")) return;
+    if (!(await demanderConfirmation({ titre: "Supprimer cet avis ?", texte: "Ses réponses seront effacées aussi. C'est définitif." }))) return;
     await axios.delete(`${API_URL}/avis/${idavis}`, avecToken());
     setAvis((liste) => (liste ?? []).filter((a) => a.idavis !== idavis));
   };

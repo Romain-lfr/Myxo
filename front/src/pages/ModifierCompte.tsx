@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import "./myxo.css";
 import { avecToken, messageApi } from "../utils/api";
 import { API_URL } from "../config";
+import { demanderConfirmation } from "../utils/confirmation";
 
 // Mêmes règles que l'API (jpg, png ou webp, 5 Mo max), vérifiées avant l'envoi
 const FORMATS_PHOTO = ["image/jpeg", "image/png", "image/webp"];
@@ -98,7 +99,7 @@ function ModifierCompte() {
   };
 
   const retirerPhoto = async () => {
-    if (!window.confirm("Retirer ta photo de profil ?")) return;
+    if (!(await demanderConfirmation({ titre: "Retirer ta photo de profil ?", action: "Retirer" }))) return;
     try {
       await axios.delete(`${API_URL}/compte/me/photo`, avecToken());
       setPhoto(null);

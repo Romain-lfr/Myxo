@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import CocktailDetail from './CocktailDetail';
-import { api, connecter, emplacement, erreurApi, imageIntrouvable, rendre } from '../test/utils';
+import { api, connecter, emplacement, erreurApi, imageIntrouvable, rendre, repondreConfirmation } from '../test/utils';
 
 const reponse = (id: string, idcompte: string, commentaire: string, parent: string | null = null) => ({
   idreponse: id, idcompte, commentaire, datereponse: '2024-03-02T00:00:00.000Z',
@@ -338,11 +338,12 @@ describe('CocktailDetail', () => {
     it('supprime son avis après confirmation, rien si on annule', async () => {
       connecter({ sub: 'CPT-00001' });
       const { user } = await ouvrir(cocktail({ avis: [avisDe('AVS-00001', 'CPT-00001', 4)] }));
-      vi.mocked(window.confirm).mockReturnValueOnce(false);
       await user.click(screen.getByRole('button', { name: 'Supprimer' }));
+      await repondreConfirmation(user, false);
       expect(api.delete).not.toHaveBeenCalled();
       repondre(cocktail({ avis: [] }));
       await user.click(screen.getByRole('button', { name: 'Supprimer' }));
+      await repondreConfirmation(user, true);
       expect(api.delete).toHaveBeenCalledWith('/api/avis/AVS-00001', expect.any(Object));
       expect(await screen.findByText('Aucun avis pour le moment.')).toBeInTheDocument();
       expect(window.location.reload).not.toHaveBeenCalled();
@@ -441,11 +442,12 @@ describe('CocktailDetail', () => {
       connecter({ sub: 'CPT-00001' });
       const fil = [reponse('REP-00001', 'CPT-00001', 'Ma réponse')];
       const { user } = await ouvrir(cocktail({ avis: [avisDe('AVS-00001', 'CPT-00002', 4, fil)] }));
-      vi.mocked(window.confirm).mockReturnValueOnce(false);
       await user.click(screen.getByRole('button', { name: 'Supprimer' }));
+      await repondreConfirmation(user, false);
       expect(api.delete).not.toHaveBeenCalled();
       repondre(cocktail({ avis: [avisDe('AVS-00001', 'CPT-00002', 4)] }));
       await user.click(screen.getByRole('button', { name: 'Supprimer' }));
+      await repondreConfirmation(user, true);
       expect(api.delete).toHaveBeenCalledWith('/api/avis/reponse/REP-00001', expect.any(Object));
       await waitFor(() => expect(screen.queryByText('Ma réponse')).not.toBeInTheDocument());
       expect(window.location.reload).not.toHaveBeenCalled();

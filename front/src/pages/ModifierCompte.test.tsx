@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ModifierCompte from './ModifierCompte';
-import { api, connecter, emplacement, erreurApi, rendre } from '../test/utils';
+import { api, connecter, emplacement, erreurApi, rendre, repondreConfirmation } from '../test/utils';
 
 const compte = {
   pseudo: 'romain',
@@ -199,13 +199,13 @@ describe('ModifierCompte', () => {
       const { user } = rendre(<ModifierCompte />);
       const retirer = await screen.findByRole('button', { name: 'Retirer' });
 
-      vi.mocked(window.confirm).mockReturnValueOnce(false);
       await user.click(retirer);
+      await repondreConfirmation(user, false);
       expect(api.delete).not.toHaveBeenCalled();
 
-      vi.mocked(window.confirm).mockReturnValueOnce(true);
       api.delete.mockResolvedValue({ data: { photo: null } });
       await user.click(retirer);
+      await repondreConfirmation(user, true);
       expect(await screen.findByRole('status')).toHaveTextContent('Photo retirée.');
       expect(api.delete).toHaveBeenCalledWith('/api/compte/me/photo', expect.objectContaining({ headers: expect.any(Object) }));
       expect(document.querySelector('img.profil__avatar')).toBeNull();
@@ -216,9 +216,9 @@ describe('ModifierCompte', () => {
       connecter();
       api.get.mockResolvedValue({ data: { ...compte, photo: '/public/images/moi.webp' } });
       const { user } = rendre(<ModifierCompte />);
-      vi.mocked(window.confirm).mockReturnValueOnce(true);
       api.delete.mockRejectedValue(erreurApi(500));
       await user.click(await screen.findByRole('button', { name: 'Retirer' }));
+      await repondreConfirmation(user, true);
       expect(await screen.findByRole('alert')).toHaveTextContent('Erreur lors du retrait de la photo');
     });
   });

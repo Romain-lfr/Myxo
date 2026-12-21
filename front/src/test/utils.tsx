@@ -1,10 +1,11 @@
 // Outils partagés par les tests du front
 import type { ReactElement } from 'react';
-import { act, render } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { vi } from 'vitest';
+import Confirmation from '../pages/Confirmation';
 
 export const api = vi.mocked(axios);
 
@@ -28,9 +29,16 @@ export function rendre(ui: ReactElement, { route = '/', path = '*', depuis }: { 
         <Route path="*" element={null} />
       </Routes>
       <Emplacement />
+      <Confirmation />
     </MemoryRouter>,
   );
   return { user, ...resultat };
+}
+
+/** Répond à la fenêtre de confirmation ouverte : valide l'action, ou annule. */
+export async function repondreConfirmation(user: ReturnType<typeof userEvent.setup>, ok: boolean) {
+  const [annuler, valider] = within(await screen.findByRole('alertdialog')).getAllByRole('button');
+  await user.click(ok ? valider : annuler);
 }
 
 /** URL courante affichée par <Emplacement /> */

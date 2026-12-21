@@ -15,6 +15,14 @@ vi.mock('axios', () => ({
   },
 }));
 
+// jsdom ne sait pas ouvrir un <dialog> : version minimale
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
+
 beforeEach(() => {
   const api = vi.mocked(axios);
   // Réponses par défaut : listes vides / objet vide (chaque test les surcharge au besoin)
@@ -24,9 +32,9 @@ beforeEach(() => {
   api.delete.mockResolvedValue({ data: {} });
 
   // Fonctions du navigateur absentes de jsdom
-  vi.stubGlobal('confirm', vi.fn(() => true));
   vi.stubGlobal('alert', vi.fn());
   vi.stubGlobal('prompt', vi.fn(() => null));
+  vi.stubGlobal('scrollTo', vi.fn());
   vi.stubGlobal('location', { ...window.location, href: 'http://localhost/', reload: vi.fn() });
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });

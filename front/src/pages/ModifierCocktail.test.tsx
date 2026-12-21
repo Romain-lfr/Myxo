@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import ModifierCocktail from './ModifierCocktail';
-import { api, connecter, emplacement, erreurApi, rendre } from '../test/utils';
+import { api, connecter, emplacement, erreurApi, rendre, repondreConfirmation } from '../test/utils';
 
 const ingredients = [
   { idingredient: 'ING-00001', nomingredient: 'Menthe', categorie: 'autre' },
@@ -180,14 +180,15 @@ describe('ModifierCocktail', () => {
     it('supprime après confirmation et revient à l’accueil', async () => {
       const { user } = await ouvrir();
       await user.click(supprimerCocktail());
+      await repondreConfirmation(user, true);
       expect(api.delete).toHaveBeenCalledWith('/api/cocktail/COK-00001', expect.any(Object));
       await waitFor(() => expect(emplacement()).toBe('/'));
     });
 
     it('ne fait rien si on annule', async () => {
       const { user } = await ouvrir();
-      vi.mocked(window.confirm).mockReturnValue(false);
       await user.click(supprimerCocktail());
+      await repondreConfirmation(user, false);
       expect(api.delete).not.toHaveBeenCalled();
     });
 
@@ -195,6 +196,7 @@ describe('ModifierCocktail', () => {
       const { user } = await ouvrir();
       api.delete.mockRejectedValue(erreurApi(403));
       await user.click(supprimerCocktail());
+      await repondreConfirmation(user, true);
       expect(await screen.findByText('Erreur lors de la suppression')).toBeInTheDocument();
     });
 
@@ -202,6 +204,7 @@ describe('ModifierCocktail', () => {
       const { user } = await ouvrir();
       localStorage.removeItem('token');
       await user.click(supprimerCocktail());
+      await repondreConfirmation(user, true);
       expect(emplacement()).toBe('/login');
     });
   });
@@ -267,6 +270,7 @@ describe('ModifierCocktail', () => {
       const { user } = await ouvrir();
       api.delete.mockRejectedValue(erreurApi(409, 'Un cocktail publié doit garder au moins une étape'));
       await user.click(etape(2).getByRole('button', { name: "Supprimer l'étape" }));
+      await repondreConfirmation(user, true);
       expect(await etape(2).findByRole('alert')).toHaveTextContent('Un cocktail publié doit garder au moins une étape');
       expect(screen.getByRole('listitem', { name: 'Étape 2' })).toBeInTheDocument();
     });
@@ -275,15 +279,17 @@ describe('ModifierCocktail', () => {
       const { user } = await ouvrir();
       api.delete.mockRejectedValue(new Error('Network Error'));
       await user.click(etape(2).getByRole('button', { name: "Supprimer l'étape" }));
+      await repondreConfirmation(user, true);
       expect(await etape(2).findByRole('alert')).toHaveTextContent("Erreur lors de la suppression de l'étape");
     });
 
     it('supprime une étape après confirmation, rien si on annule', async () => {
       const { user } = await ouvrir();
-      vi.mocked(window.confirm).mockReturnValueOnce(false);
       await user.click(etape(2).getByRole('button', { name: "Supprimer l'étape" }));
+      await repondreConfirmation(user, false);
       expect(api.delete).not.toHaveBeenCalled();
       await user.click(etape(2).getByRole('button', { name: "Supprimer l'étape" }));
+      await repondreConfirmation(user, true);
       expect(api.delete).toHaveBeenCalledWith('/api/cocktail/etape/ETP-00002', expect.any(Object));
       await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Étape 2' })).not.toBeInTheDocument());
     });
@@ -313,12 +319,12 @@ describe('ModifierCocktail', () => {
 
     it('retire un ingrédient après confirmation, rien si on annule', async () => {
       const { user } = await ouvrir();
-      vi.mocked(window.confirm).mockReturnValueOnce(false);
       await user.click(etape(1).getByRole('button', { name: 'Retirer Menthe' }));
+      await repondreConfirmation(user, false);
       expect(api.delete).not.toHaveBeenCalled();
-      expect(window.confirm).toHaveBeenCalledWith('Retirer Menthe de la recette ?');
 
       await user.click(etape(1).getByRole('button', { name: 'Retirer Menthe' }));
+      await repondreConfirmation(user, true);
       expect(api.delete).toHaveBeenCalledWith('/api/cocktail/COK-00001/dosage/ING-00001', expect.any(Object));
       await waitFor(() => expect(etape(1).queryByLabelText('Quantité de Menthe')).not.toBeInTheDocument());
       expect(window.location.reload).not.toHaveBeenCalled();
@@ -331,6 +337,7 @@ describe('ModifierCocktail', () => {
       const { user } = await ouvrir();
       api.delete.mockRejectedValue(erreur);
       await user.click(etape(1).getByRole('button', { name: 'Retirer Menthe' }));
+      await repondreConfirmation(user, true);
       expect(await etape(1).findByRole('alert')).toHaveTextContent(texte);
       expect(etape(1).getByLabelText('Quantité de Menthe')).toBeInTheDocument();
     });

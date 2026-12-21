@@ -7,6 +7,7 @@ import { GlasseY } from "./Logo";
 import "./myxo.css";
 import { avecToken } from "../utils/api";
 import { API_URL } from "../config";
+import { demanderConfirmation } from "../utils/confirmation";
 
 function MesCocktails() {
   const [cocktails, setCocktails] = useState<RecetteResume[] | null>(null);
@@ -21,8 +22,8 @@ function MesCocktails() {
       .catch(() => navigate("/login"));
   }, [navigate]);
 
-  const supprimer = async (idcocktail: string) => {
-    if (!confirm("Supprimer ce cocktail ?")) return;
+  const supprimer = async (idcocktail: string, nom: string) => {
+    if (!(await demanderConfirmation({ titre: `Supprimer « ${nom} » ?`, texte: "Ses étapes, ses avis et ses favoris seront effacés aussi. C'est définitif." }))) return;
     await axios.delete(`${API_URL}/cocktail/${idcocktail}`, avecToken());
     setCocktails((liste) => (liste ?? []).filter((c) => c.idcocktail !== idcocktail));
   };
@@ -59,7 +60,7 @@ function MesCocktails() {
           {cocktails!.map((c) => (
             <CarteRecette key={c.idcocktail} c={c} avecStatut>
               <button className="pill" onClick={() => navigate(`/cocktail/${encodeURIComponent(c.nomcocktail)}/modifier`)}>Modifier</button>
-              <button className="pill pill--danger" onClick={() => supprimer(c.idcocktail)}>Supprimer</button>
+              <button className="pill pill--danger" onClick={() => supprimer(c.idcocktail, c.nomcocktail)}>Supprimer</button>
             </CarteRecette>
           ))}
         </ul>

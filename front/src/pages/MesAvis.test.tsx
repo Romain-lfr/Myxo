@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import MesAvis from './MesAvis';
-import { api, connecter, emplacement, erreurApi, rendre } from '../test/utils';
+import { api, connecter, emplacement, erreurApi, rendre, repondreConfirmation } from '../test/utils';
 
 const avis = [
   {
@@ -115,15 +115,16 @@ describe('MesAvis', () => {
   it('supprime un avis après confirmation', async () => {
     const { user } = await ouvrir();
     await user.click(screen.getAllByRole('button', { name: 'Supprimer' })[1]);
+    await repondreConfirmation(user, true);
     expect(api.delete).toHaveBeenCalledWith('/api/avis/AVS-00002', expect.any(Object));
     await waitFor(() => expect(screen.queryByText('Bof')).not.toBeInTheDocument());
     expect(screen.getByText('Très bon')).toBeInTheDocument();
   });
 
   it('ne supprime rien si on annule la confirmation', async () => {
-    vi.mocked(window.confirm).mockReturnValue(false);
     const { user } = await ouvrir();
     await user.click(screen.getAllByRole('button', { name: 'Supprimer' })[0]);
+    await repondreConfirmation(user, false);
     expect(api.delete).not.toHaveBeenCalled();
   });
 

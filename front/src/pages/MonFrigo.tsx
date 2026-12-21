@@ -9,6 +9,7 @@ import { avecToken } from "../utils/api";
 import { unitesPourCategorie } from "../utils/unites";
 import { formatQuantite } from "../utils/format";
 import { API_URL } from "../config";
+import { demanderConfirmation } from "../utils/confirmation";
 
 interface FrigoComposition {
   idingredient: string;
@@ -78,8 +79,8 @@ function MonFrigo() {
     await chargerFrigo();
   };
 
-  const handleSupprimer = async (idingredient: string) => {
-    if (!confirm("Supprimer cet ingrédient du frigo ?")) return;
+  const handleSupprimer = async (idingredient: string, nom: string) => {
+    if (!(await demanderConfirmation({ titre: `Retirer « ${nom} » du frigo ?`, action: "Retirer" }))) return;
     await axios.delete(`${API_URL}/compte/frigo/${idingredient}`, avecToken());
     setComposition((liste) => (liste ?? []).filter((c) => c.idingredient !== idingredient));
     // Un cocktail peut ne plus être réalisable sans cet ingrédient
@@ -166,7 +167,7 @@ function MonFrigo() {
                   <button className="monfrigo__icone" aria-label={`Modifier ${nom}`}
                     onClick={() => { setEditId(c.idingredient); setEditQuantite(Number(c.quantite)); setEditUnite(c.unite); }}>✎</button>
                   <button className="monfrigo__icone monfrigo__icone--retirer" aria-label={`Retirer ${nom}`}
-                    onClick={() => handleSupprimer(c.idingredient)}>×</button>
+                    onClick={() => handleSupprimer(c.idingredient, nom)}>×</button>
                 </li>
               );
             })}
